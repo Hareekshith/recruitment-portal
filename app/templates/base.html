@@ -4,6 +4,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Content Security Policy -->
+    <meta http-equiv="Content-Security-Policy" content="
+        default-src 'self';
+        script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://code.jquery.com https://www.gstatic.com https://apis.google.com;
+        connect-src 'self' https://*.googleapis.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com;
+        frame-src 'self' https://*.firebaseapp.com https://accounts.google.com;
+        style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+        font-src 'self' https://fonts.gstatic.com;
+        img-src 'self' data: https://ui-avatars.com;
+    ">
+
     <title>{% block title %}Recruitment Portal{% endblock %} | VIT Chennai ACM Student Chapter</title>
     <meta name="description"
         content="Join VIT Chennai ACM Student Chapter - Apply for various departments and be part of our community.">
