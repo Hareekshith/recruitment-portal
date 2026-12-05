@@ -2,7 +2,7 @@ import sys
 import os
 
 # Add the project directory to the system path
-INTERP = os.path.expanduser("~/virtualenv/recruitment-portal/3.7/bin/python")
+INTERP = os.path.expanduser("~/virtualenv/recruitment-portal/3.13/bin/python")
 if sys.executable != INTERP:
     os.execl(INTERP, INTERP, *sys.argv)
 

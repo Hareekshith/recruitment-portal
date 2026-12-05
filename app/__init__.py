@@ -37,8 +37,34 @@ def create_app(config_class=Config):
             response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate, private'
             response.headers['Pragma'] = 'no-cache'
             response.headers['Expires'] = '0'
-        return response
-    
+        
+        # Add CSP to every response
+        response.headers['Content-Security-Policy'] = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline' "
+                "https://www.googletagmanager.com "
+                "https://code.jquery.com "
+                "https://www.gstatic.com "
+                "https://apis.google.com "
+                "https://accounts.google.com; "
+            "connect-src 'self' "
+                "https://*.googleapis.com "
+                "https://securetoken.googleapis.com "
+                "https://identitytoolkit.googleapis.com "
+                "https://*.firebaseio.com "
+                "https://*.firebaseapp.com; "
+            "frame-src 'self' "
+                "https://*.firebaseapp.com "
+                "https://accounts.google.com; "
+            "style-src 'self' 'unsafe-inline' "
+                "https://fonts.googleapis.com; "
+            "font-src 'self' "
+                "https://fonts.gstatic.com; "
+            "img-src 'self' data: "
+                "https://ui-avatars.com "
+                "https://lh3.googleusercontent.com;"
+        )
+        return response    
     # Ensure upload folder exists
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
     
