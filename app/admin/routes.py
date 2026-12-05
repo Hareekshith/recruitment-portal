@@ -425,22 +425,83 @@ def edit_department(dept_id):
 @login_required
 @super_admin_required
 def delete_department(dept_id):
-    """Delete a department"""
+    """Delete a department and all of its dependent records"""
     department = Department.query.get_or_404(dept_id)
-    
-    # Delete associated applications first
-    Application.query.filter_by(department_id=dept_id).delete()
-    
     dept_name = department.name
-    db.session.delete(department)
-    db.session.commit()
+
+    try:
+        app_ids = [
+            app_id for (app_id,) in
+            db.session.query(Application.id).filter_by(department_id=dept_id).all()
+        ]
+        question_ids = [
+            q_id for (q_id,) in
+            db.session.query(DepartmentQuestion.id).filter_by(department_id=dept_id).all()
+        ]
+
+        # Delete child records in foreign-key dependency order before deleting the department
+        if app_ids:
+            RoundCandidate.query.filter(RoundCandidate.application_id.in_(app_ids)).delete(synchronize_session=False)
+            QuestionResponse.query.filter(QuestionResponse.application_id.in_(app_ids)).delete(synchronize_session=False)
+
+        if question_ids:
+            QuestionResponse.query.filter(QuestionResponse.question_id.in_(question_ids)).delete(synchronize_session=False)
+
+        DepartmentQuestion.query.filter_by(department_id=dept_id).delete(synchronize_session=False)
+        RoundDepartment.query.filter_by(department_id=dept_id).delete(synchronize_session=False)
+        Application.query.filter_by(department_id=dept_id).delete(synchronize_session=False)
+
+        # Unlink any department admins assigned to this department
+        Admin.query.filter_by(department_id=dept_id).update({'department_id': None}, synchronize_session=False)
+
+        db.session.delete(department)
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Failed to delete department "{dept_name}": {str(e)}', 'error')
+        return redirect(url_for('admin.department_detail', dept_id=dept_id))
+
     ActionLog.log(
         action='delete_department',
         area='departments',
         details={'department_id': dept_id, 'name': dept_name}
     )
-    flash(f'Department "{dept_name}" deleted.', 'success')
+    flash(f'Department "{dept_name}" and all its records deleted.', 'success')
     return redirect(url_for('admin.departments'))
+
+
+@bp.route('/departments/<int:dept_id>/clear-applications', methods=['POST'])
+@login_required
+@super_admin_required
+def clear_department_applications(dept_id):
+    """Delete all participant applications/responses/round entries for a department, keeping questions and rounds."""
+    department = Department.query.get_or_404(dept_id)
+    dept_name = department.name
+
+    try:
+        app_ids = [
+            app_id for (app_id,) in
+            db.session.query(Application.id).filter_by(department_id=dept_id).all()
+        ]
+        deleted_count = len(app_ids)
+
+        if app_ids:
+            RoundCandidate.query.filter(RoundCandidate.application_id.in_(app_ids)).delete(synchronize_session=False)
+            QuestionResponse.query.filter(QuestionResponse.application_id.in_(app_ids)).delete(synchronize_session=False)
+            Application.query.filter_by(department_id=dept_id).delete(synchronize_session=False)
+            db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Failed to clear participant records for "{dept_name}": {str(e)}', 'error')
+        return redirect(url_for('admin.department_detail', dept_id=dept_id))
+
+    ActionLog.log(
+        action='clear_department_applications',
+        area='departments',
+        details={'department_id': dept_id, 'name': dept_name, 'deleted_applications': deleted_count}
+    )
+    flash(f'Cleared {deleted_count} participant record(s) for "{dept_name}". Questions and rounds were kept.', 'success')
+    return redirect(url_for('admin.department_detail', dept_id=dept_id))
 
 
 @bp.route('/departments/<int:dept_id>/toggle', methods=['POST'])
