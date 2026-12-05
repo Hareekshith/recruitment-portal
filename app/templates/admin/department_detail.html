@@ -15,7 +15,8 @@
             <a href="{{ url_for('admin.edit_department', dept_id=department.id) }}" class="btn btn-primary">Edit
                 Department</a>
             <form method="POST" action="{{ url_for('admin.delete_department', dept_id=department.id) }}"
-                onsubmit="return confirm('Are you sure you want to delete this department? This will also delete all applications.');">
+                data-dept-name="{{ department.name }}" data-app-count="{{ applications|length }}"
+                onsubmit="return confirmDeleteDepartment(this);">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-danger">Delete</button>
             </form>
@@ -79,19 +80,27 @@
 
 <!-- Applications -->
 <div class="card mt-xl">
-    <div class="flex justify-between items-center mb-lg">
+    <div class="flex justify-between items-center mb-lg" style="flex-wrap: wrap; gap: 0.75rem;">
         <h3>Applications</h3>
         {% if applications %}
-        <button onclick="downloadExcel()" id="downloadBtn" class="btn btn-primary btn-sm"
-            style="display: inline-flex; align-items: center; gap: 0.4rem;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-            Download Excel
-        </button>
+        <div class="flex gap-sm" style="flex-wrap: wrap;">
+            <button onclick="downloadExcel()" id="downloadBtn" class="btn btn-primary btn-sm"
+                style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Download Excel
+            </button>
+            <form method="POST" action="{{ url_for('admin.clear_department_applications', dept_id=department.id) }}"
+                data-dept-name="{{ department.name }}" data-app-count="{{ applications|length }}"
+                onsubmit="return confirmClearApplications(this);" style="margin: 0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm">Clear Participants</button>
+            </form>
+        </div>
         {% endif %}
     </div>
 
@@ -198,4 +207,23 @@
         }
     }
 </style>
+<script>
+    function confirmDeleteDepartment(form) {
+        var deptName = form.getAttribute('data-dept-name');
+        var appCount = form.getAttribute('data-app-count');
+        if (!confirm('Delete "' + deptName + '"?\n\nThis will permanently delete the department, ' + appCount + ' application(s), round entries, and custom questions.')) {
+            return false;
+        }
+        return confirm('Final confirmation: Are you sure you want to permanently delete "' + deptName + '" and all its records? This cannot be undone.');
+    }
+
+    function confirmClearApplications(form) {
+        var deptName = form.getAttribute('data-dept-name');
+        var appCount = form.getAttribute('data-app-count');
+        if (!confirm('Clear all ' + appCount + ' participant record(s) for "' + deptName + '"?\n\nThis will delete applications, question responses, and round entries, while keeping the department, questions, and rounds intact.')) {
+            return false;
+        }
+        return confirm('Final confirmation: Permanently delete all ' + appCount + ' participant record(s) for "' + deptName + '"? This cannot be undone.');
+    }
+</script>
 {% endblock %}
